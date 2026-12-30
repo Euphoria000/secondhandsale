@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.campus.mapper.GoodsOrderMapper">
+    <insert id="insert" useGeneratedKeys="true" keyProperty="orderId">
+        INSERT INTO goods_order (order_no, buyer_id, seller_id, goods_id, amount, trade_type, status, create_time, trade_stage, pay_deadline)
+        VALUES (#{orderNo}, #{buyerId}, #{sellerId}, #{goodsId}, #{amount}, #{tradeType}, #{status}, #{createTime}, #{tradeStage}, #{payDeadline})
+    </insert>
+    <insert id="insertSnapshot">
+        INSERT INTO order_snapshot (order_id, title, price, description, images, inspection)
+        VALUES (#{orderId}, #{goods.title}, #{goods.price}, #{goods.description}, #{goods.images}, #{inspection})
+    </insert>
+    <update id="updateTrade">
+        UPDATE goods_order SET trade_stage=#{order.tradeStage}, status=#{order.status},
+          held_amount=#{order.heldAmount}, settled_amount=#{order.settledAmount}, refunded_amount=#{order.refundedAmount},
+          tracking_no=#{order.trackingNo}, accepted_at=#{order.acceptedAt}, settlement_deadline=#{order.settlementDeadline},
+          version_no=version_no+1
+        WHERE order_id=#{order.orderId} AND trade_stage=#{before} AND version_no=#{order.versionNo}
+          AND status=5 AND trade_type=0
+    </update>
+
+    <!-- 商品名称、图片和搜索条件只读取下单时的不可变快照；只关联实时库存状态。 -->
+    <sql id="orderJoins">
+        FROM goods_order o
+        JOIN order_snapshot snap ON snap.order_id = o.order_id
+        LEFT JOIN goods_info g ON o.goods_id = g.goods_id
+        LEFT JOIN sys_user b ON o.buyer_id = b.user_id
+        LEFT JOIN sys_user s ON o.seller_id = s.user_id
+    </sql>
+    <sql id="orderView">
+        SELECT o.*, snap.title AS goodsTitle, snap.images AS goodsImage, g.status AS goodsStatus,
+               b.nickname AS buyerName, s.nickname AS sellerName
+        <include refid="orderJoins"/>
+    </sql>
+    <select id="selectById" resultType="GoodsOrder">
+        <include refid="orderView"/>
+        WHERE o.order_id = #{orderId}
+    </select>
+    <select id="selectByUserId" resultType="GoodsOrder">
+        <include refid="orderView"/>
+        <choose>
+            <when test="type == 'buy'">WHERE o.buyer_id = #{userId}</when>
+            <when test="type == 'sell'">WHERE o.seller_id = #{userId}</when>
+            <otherwise>WHERE 1 = 0</otherwise>
+        </choose>
+        ORDER BY o.create_time DESC, o.order_id DESC
+    </select>
+    <sql id="adminFilter">
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (o.order_no LIKE CONCAT('%', #{keyword}, '%')
+                  OR snap.title LIKE CONCAT('%', #{keyword}, '%')
+                  OR b.nickname LIKE CONCAT('%', #{keyword}, '%')
+                  OR s.nickname LIKE CONCAT('%', #{keyword}, '%')
+                  OR b.student_no LIKE CONCAT('%', #{keyword}, '%')
+                  OR s.student_no LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="status != null">AND o.status = #{status}</if>
+        </where>
+    </sql>
+    <select id="selectAdminList" resultType="GoodsOrder">
+        <include refid="orderView"/>
+        <include refid="adminFilter"/>
+        ORDER BY o.create_time DESC, o.order_id DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+    <select id="countAdminList" resultType="long">
+        SELECT COUNT(*)
+        <include refid="orderJoins"/>
+        <include refid="adminFilter"/>
+    </select>
+
+    <!-- 交易统计只计普通购买；今日和趋势沿用订单创建日口径。 -->
+    <sql id="purchases">FROM goods_order WHERE trade_type = 0</sql>
+    <sql id="today">AND create_time >= CURDATE() AND create_time &lt; CURDATE() + INTERVAL 1 DAY</sql>
+    <select id="countPurchaseTotal" resultType="long">
+        SELECT COUNT(*) <include refid="purchases"/>
+    </select>
+    <select id="countTodayNew" resultType="long">
+        SELECT COUNT(*) <include refid="purchases"/> <include refid="today"/>
+    </select>
+    <select id="countCompletedTotal" resultType="long">
+        SELECT COUNT(*) <include refid="purchases"/> AND status = 2
+    </select>
+    <select id="countCompletedToday" resultType="long">
+        SELECT COUNT(*) <include refid="purchases"/> AND status = 2 <include refid="today"/>
+    </select>
+    <select id="sumGmvTotal" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(amount), 0) <include refid="purchases"/> AND status = 2
+    </select>
+    <select id="sumGmvToday" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(amount), 0) <include refid="purchases"/> AND status = 2 <include refid="today"/>
+    </select>
+    <select id="countPendingInspections" resultType="long">
+        SELECT COUNT(*) FROM goods_inspection WHERE status = 'PENDING'
+    </select>
+    <select id="sumRetainedAmount" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(held_amount), 0) <include refid="purchases"/> AND trade_stage = 'RETENTION'
+    </select>
+    <select id="selectOrderTrend" resultType="com.campus.pojo.dto.AdminDashboardTrendDTO">
+        SELECT DATE_FORMAT(create_time, '%Y-%m-%d') AS date,
+               COUNT(*) AS orderCount,
+               COALESCE(SUM(CASE WHEN status = 2 THEN amount ELSE 0 END), 0) AS gmv
+        <include refid="purchases"/>
+        AND create_time >= #{startDate} AND create_time &lt; #{endDate} + INTERVAL 1 DAY
+        GROUP BY DATE_FORMAT(create_time, '%Y-%m-%d')
+        ORDER BY date ASC
+    </select>
+</mapper>

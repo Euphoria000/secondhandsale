@@ -1,0 +1,3310 @@
+{
+  "openapi": "3.0.1",
+  "info": {
+    "title": "验享购 · 二手交易平台 API",
+    "description": "先登录，再将 data.token 原值填入 Authorization（不加 Bearer）。HTTP 200 仍需检查 code：200 成功，400 参数，401 未登录，403 无权限，404 对象不存在，409 阶段或版本冲突，500 其他业务或系统错误。金额单位为元。支付与物流为模拟。商品凭证由卖家上传、管理员审核，不影响履约和三期结算。",
+    "version": "2.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8081",
+      "description": "Generated server url"
+    }
+  ],
+  "paths": {
+    "/api/user/update": {
+      "post": {
+        "tags": [
+          "账号与会话"
+        ],
+        "summary": "更新用户信息",
+        "description": "【需登录】至少提交一项非空昵称、手机号或头像地址；未提交字段保持原值。",
+        "operationId": "updateUser",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserDTO"
+              },
+              "example": {
+                "nickname": "演示用户"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SaToken": []
+          }
+        ]
+      }
+    },
+    "/api/user/updatePassword": {
+      "post": {
+        "tags": [
+          "账号与会话"
+        ],
+        "summary": "修改密码",
+        "description": "【需登录】校验原密码后修改当前账号密码，新密码 6 至 32 位。",
+        "operationId": "updatePassword",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePasswordDTO"
+              },
+              "example": {
+                "oldPassword": "替换为原密码",
+                "newPassword": "替换为新密码"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SaToken": []
+          }
+        ]
+      }
+    },
+    "/api/user/register": {
+      "post": {
+        "tags": [
+          "账号与会话"
+        ],
+        "summary": "用户注册",
+        "description": "【公开】创建普通账号，账号为 6 至 20 个字母或数字；昵称 1 至 30 字，密码 6 至 32 位。注册成功后另行登录。",
+        "operationId": "register",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterDTO"
+              },
+              "example": {
+                "studentNo": "demo001",
+                "nickname": "演示用户",
+                "password": "替换为新密码"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/user/logout": {
+      "post": {
+        "tags": [
+          "账号与会话"
+        ],
+        "summary": "退出登录",
+        "description": "【可选登录】结束当前会话，未登录时也返回成功。",
+        "operationId": "logout",
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "SaToken": []
+          }
+        ]
+      }
+    },
+    "/api/user/login": {
+      "post": {
+        "tags": [
+          "账号与会话"
+        ],
+        "summary": "用户登录",
+        "description": "【公开】买家、卖家和管理员共用。studentNo 为登录账号；成功返回 data.token，后续请求头 Authorization 原样携带该值，无 Bearer 前缀。",
+        "operationId": "login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginDTO"
+              },
+              "example": {
+                "studentNo": "20220002",
+                "password": "替换为登录密码"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultMapStringString"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/order/{id}/trade": {
+      "get": {
+        "tags": [
+          "履约与三期结算"
+        ],
+        "summary": "查询订单快照、结算计划和可执行动作",
+        "description": "【需登录】交易双方或管理员可查。snapshot.inspection 仅为下单时的公开摘要，不做交易判断。未付款无计划，付款产生 WAITING 三期，验收时设置 dueAt。金额单位元，时间为本地时间。",
+        "operationId": "detail",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "订单数字主键 orderId，不是业务订单号",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultDetail"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SaToken": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "履约与三期结算"
+        ],
+        "summary": "付款、发货、签收、验收、取消或逐期模拟到期",
+        "description": "【需登录】买家 PAY 后全额冻结；卖家 SHIP 必填 trackingNo；买家 SIGN 后再 ACCEPT，按验收时、48 小时、168 小时分别放款 60%、30%、10%，末期补分币差。发货前双方可 CANCEL。未付款达 30 分钟即取消。仅演示管理员可 DEMO_DUE，必填 expectedStageNo 为下一待执行期号 2 或 3。存在待处理售后时不放款。成功后重查，动作冲突返回业务码 409。",
+        "operationId": "apply",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "订单数字主键 orderId，不是业务订单号",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Action"
+              },
+              "example": {
+                "action": "PAY"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SaToken": []
+          }
+        ]
+      }
+    },
+    "/api/order/create": {
+      "post": {
+        "tags": [
+          "交易订单"
+        ],
+        "summary": "创建待付款订单并锁定商品",
+        "description": "【需登录】显式传 JSON 整数 tradeType=0 和正整数 goodsId。按服务端售价保存商品及公开质检快照，禁止自购，最低 0.10 元。下单不扣款；30 分钟内由买家提交 PAY。库存冲突返回业务码 409，超时请先查买入列表。",
+        "operationId": "createOrder",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOrderDTO"
+              },
+              "example": {
+                "goodsId": 3,
+                "tradeType": 0
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultGoodsOrder"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SaToken": []
+          }
+        ]
+      }
+    },
+    "/api/goods/{goodsId}/inspections": {
+      "get": {
+        "tags": [
+          "商品质检凭证"
+        ],
+        "summary": "查询本商品的凭证历史",
+        "description": "【需登录】仅发布者。按提交顺序倒序，含审核结果、备注和文件访问路径。",
+        "operationId": "history",
+        "parameters": [
+          {
+            "name": "goodsId",
+            "in": "path",
+            "description": "商品主键",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultListMapStringObject"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SaToken": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "商品质检凭证"
+        ],
+        "summary": "上传外部质检凭证",
+        "description": "【需登录】仅商品发布者。JPEG、PNG 或 PDF，最大 8 MiB。时间为本地 ISO 日期时间，允许历史已过期报告；同一商品只允许一条待审核记录。",
+        "operationId": "submit",
+        "parameters": [
+          {
+            "name": "goodsId",
+            "in": "path",
+            "description": "商品主键",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "required": [
+                  "expiresAt",
+                  "file",
+                  "inspectedAt",
+                  "institution",
+                  "reportNo"
+                ],
+                "type": "object",
+                "properties": {
+                  "institution": {
+                    "type": "string",
+                    "description": "出具机构，最长100字符"
+                  },
+                  "reportNo": {
+                    "type": "string",
+                    "description": "报告编号，最长64字符"
+                  },
+                  "inspectedAt": {
+                    "type": "string",
+                    "description": "质检本地时间，例如 2026-12-01T10:00:00"
+                  },
+                  "expiresAt": {
+                    "type": "string",
+                    "description": "截止时间，必须晚于质检时间"
+                  },
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SaToken": []
+          }
+        ]
+      }
+    },
+    "/api/goods/{goodsId}/inspections/{reportId}/revoke": {
+      "post": {
+        "tags": [
+          "商品质检凭证"
+        ],
+        "summary": "卖家撤销凭证",
+        "description": "【需登录】仅发布者可撤销自己商品待审核或已通过的凭证；保留历史，不覆盖订单快照。",
+        "operationId": "revoke",
+        "parameters": [
+          {
+            "name": "goodsId",
+            "in": "path",
+            "description": "商品主键",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "reportId",
+            "in": "path",
+            "description": "凭证记录主键",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SaToken": []
+          }
+        ]
+      }
+    },
+    "/api/goods/update": {
+      "post": {
+        "tags": [
+          "商品"
+        ],
+        "summary": "更新商品",
+        "description": "【需登录】仅发布者，必须传 goodsId、分类、标题和价格；交易锁定期间返回业务码 409。",
+        "operationId": "update",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoodsInfo"
+              },
+              "example": {
+                "goodsId": 1,
+                "price": 1999,
+                "title": "二手手机 256 GB",
+                "description": "机身有轻微使用痕迹",
+                "categoryId": 1
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SaToken": []
+          }
+        ]
+      }
+    },
+    "/api/goods/updateStatus": {
+      "post": {
+        "tags": [
+          "商品"
+        ],
+        "summary": "更新商品状态（上架/下架）",
+        "description": "【需登录】仅发布者可操作。status=0 上架、2 下架；已售或锁定商品不可变更。",
+        "operationId": "updateStatus",
+        "parameters": [
+          {
+            "name": "goodsId",
+            "in": "query",
+            "description": "商品主键",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "0 在售，2 下架",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SaToken": []
+          }
+        ]
+      }
+    },
+    "/api/goods/publish": {
+      "post": {
+        "tags": [
+          "商品"
+        ],
+        "summary": "发布商品",
+        "description": "【需登录】按当前账号发布在售商品。图片传 JSON 数组字符串，最低售价 0.10 元。质检凭证为可选增信信息，发布后单独上传。",
+        "operationId": "publish",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoodsInfo"
+              },
+              "example": {
+                "price": 2000,
+                "images": "[]",
+                "title": "二手手机 256 GB",
+                "description": "机身有轻微使用痕迹",
+                "categoryId": 1
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SaToken": []
+          }
+        ]
+      }
+    },
+    "/api/goods/list": {
+      "post": {
+        "tags": [
+          "商品"
+        ],
+        "summary": "商品列表",
+        "description": "【公开】查询商品标题或描述，默认只查在售；空条件请发送 {}。每件商品带 inspection 公开摘要，服务端批量取数。质检状态不影响购买。",
+        "operationId": "getList",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoodsQueryDTO"
+              },
+              "example": {
+                "sortType": 0,
+                "pageSize": 10,
+                "pageNum": 1
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultPageResultGoodsInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/file/upload": {
+      "post": {
+        "tags": [
+          "文件上传"
+        ],
+        "summary": "上传图片并返回访问路径",
+        "description": "【需登录】使用 multipart/form-data 的 file 字段上传单张图片；支持 JPG、JPEG、PNG、GIF、WebP、BMP，上传请求上限 10 MB。返回 /uploads/ 下的相对路径。",
+        "operationId": "upload",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "required": [
+                  "file"
+                ],
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultString"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SaToken": []
+          }
+        ]
+      }
+    },
+    "/api/favorite/remove": {
+      "post": {
+        "tags": [
+          "收藏"
+        ],
+        "summary": "取消收藏",
+        "description": "【需登录】移除当前账号对该商品的收藏。",
+        "operationId": "removeFavorite",
+        "parameters": [
+          {
+            "name": "goodsId",
+            "in": "query",
+            "description": "商品主键",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SaToken": []
+          }
+        ]
+      }
+    },
+    "/api/favorite/add": {
+      "post": {
+        "tags": [
+          "收藏"
+        ],
+        "summary": "收藏商品",
+        "description": "【需登录】收藏指定商品，已有收藏不重复新增。",
+        "operationId": "addFavorite",
+        "parameters": [
+          {
+            "name": "goodsId",
+            "in": "query",
+            "description": "商品主键",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SaToken": []
+          }
+        ]
+      }
+    },
+    "/api/comment/add": {
+      "post": {
+        "tags": [
+          "商品留言"
+        ],
+        "summary": "发表留言",
+        "description": "【需登录】以当前账号发布留言；回复已有留言时附 parentId。",
+        "operationId": "addComment",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoodsComment"
+              },
+              "example": {
+                "goodsId": 3,
+                "content": "请问有原包装吗？"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SaToken": []
+          }
+        ]
+      }
+    },
+    "/api/admin/user/updateStatus": {
+      "post": {
+        "tags": [
+          "管理端 · 用户"
+        ],
+        "summary": "用户启用/禁用",
+        "description": "【管理员】仅修改普通用户状态，管理员状态不可修改。",
+        "operationId": "updateStatus_1",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "query",
+            "description": "用户主键",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "0 停用，1 启用",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SaToken": []
+          }
+        ]
+      }
+    },
+    "/api/admin/inspections/{reportId}/revoke": {
+      "post": {
+        "tags": [
+          "商品质检凭证"
+        ],
+        "summary": "管理员作废凭证",
+        "description": "【管理员】不可作废本人发布的商品凭证，不改变订单或资金。",
+        "operationId": "invalidate",
+        "parameters": [
+          {
+            "name": "reportId",
+            "in": "path",
+            "description": "凭证记录主键",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SaToken": []
+          }
+        ]
+      }
+    },
+    "/api/admin/inspections/{reportId}/review": {
+      "post": {
+        "tags": [
+          "商品质检凭证"
+        ],
+        "summary": "审核商品凭证",
+        "description": "【管理员】仅处理待审凭证，禁止审核本人发布的商品。通过不代表平台出具质量结论。",
+        "operationId": "review",
+        "parameters": [
+          {
+            "name": "reportId",
+            "in": "path",
+            "description": "凭证记录主键",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Review"
+              },
+              "example": {
+                "decision": "APPROVED",
+                "remark": "已核对凭证归属"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SaToken": []
+          }
+        ]
+      }
+    },
+    "/api/admin/goods/updateStatus": {
+      "post": {
+        "tags": [
+          "管理端 · 商品"
+        ],
+        "summary": "商品上下架",
+        "description": "【管理员】仅支持在售与下架切换，不解除交易锁。",
+        "operationId": "updateStatus_2",
+        "parameters": [
+          {
+            "name": "goodsId",
+            "in": "query",
+            "description": "商品主键",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "0 在售，2 下架",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SaToken": []
+          }
+        ]
+      }
+    },
+    "/api/admin/goods/list": {
+      "post": {
+        "tags": [
+          "管理端 · 商品"
+        ],
+        "summary": "商品列表",
+        "description": "【管理员】按条件分页查询，未指定状态时包含全部。",
+        "operationId": "list",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoodsQueryDTO"
+              },
+              "example": {
+                "sortType": 0,
+                "pageSize": 10,
+                "pageNum": 1
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultPageResultGoodsInfo"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SaToken": []
+          }
+        ]
+      }
+    },
+    "/api/admin/category/update": {
+      "post": {
+        "tags": [
+          "管理端 · 分类"
+        ],
+        "summary": "编辑分类",
+        "description": "【管理员】categoryId 与名称必填；请同时传入原排序、父级和状态，否则分别重置为 0、0 和 1。",
+        "operationId": "update_1",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoodsCategory"
+              },
+              "example": {
+                "categoryId": 7,
+                "status": 1,
+                "name": "摄影设备",
+                "sort": 7
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SaToken": []
+          }
+        ]
+      }
+    },
+    "/api/admin/category/updateStatus": {
+      "post": {
+        "tags": [
+          "管理端 · 分类"
+        ],
+        "summary": "分类启用/禁用",
+        "description": "【管理员】status=1 启用，0 禁用；刷新分类缓存。",
+        "operationId": "updateStatus_3",
+        "parameters": [
+          {
+            "name": "categoryId",
+            "in": "query",
+            "description": "分类主键",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "0 停用，1 启用",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SaToken": []
+          }
+        ]
+      }
+    },
+    "/api/admin/category/delete": {
+      "post": {
+        "tags": [
+          "管理端 · 分类"
+        ],
+        "summary": "停用分类（软删除）",
+        "description": "【管理员】等同于禁用，保留历史关联，可重新启用。",
+        "operationId": "delete",
+        "parameters": [
+          {
+            "name": "categoryId",
+            "in": "query",
+            "description": "分类主键",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SaToken": []
+          }
+        ]
+      }
+    },
+    "/api/admin/category/create": {
+      "post": {
+        "tags": [
+          "管理端 · 分类"
+        ],
+        "summary": "新增分类",
+        "description": "【管理员】名称必填；parentId、sort 默认 0，status 默认 1。",
+        "operationId": "create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoodsCategory"
+              },
+              "example": {
+                "sort": 7,
+                "name": "摄影器材"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultGoodsCategory"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SaToken": []
+          }
+        ]
+      }
+    },
+    "/api/user/info": {
+      "get": {
+        "tags": [
+          "账号与会话"
+        ],
+        "summary": "获取用户信息",
+        "description": "【需登录】返回当前账号资料和角色；role=1 表示管理员，不返回密码。",
+        "operationId": "getUserInfo",
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultSysUser"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SaToken": []
+          }
+        ]
+      }
+    },
+    "/api/order/mySell": {
+      "get": {
+        "tags": [
+          "交易订单"
+        ],
+        "summary": "查询我的卖出订单",
+        "description": "【需登录】按创建时间倒序。卖家在 WAIT_SHIP 阶段登记物流单号发货；以 GET /api/order/{id}/trade 的 actions 为准。",
+        "operationId": "getMySellOrders",
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultListGoodsOrder"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SaToken": []
+          }
+        ]
+      }
+    },
+    "/api/order/myBuy": {
+      "get": {
+        "tags": [
+          "交易订单"
+        ],
+        "summary": "查询我的买入订单",
+        "description": "【需登录】按创建时间倒序。列表使用下单时的标题、价格与图片；使用 orderId 查询交易详情。",
+        "operationId": "getMyBuyOrders",
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultListGoodsOrder"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SaToken": []
+          }
+        ]
+      }
+    },
+    "/api/inspections/{reportId}/file": {
+      "get": {
+        "tags": [
+          "商品质检凭证"
+        ],
+        "summary": "查看或下载凭证",
+        "description": "【可选登录】当前审核通过的凭证可公开，过期时有明确标识；其他版本仅发布者或管理员可读。返回二进制，文件不存在或未公开时 HTTP 404。",
+        "operationId": "file",
+        "parameters": [
+          {
+            "name": "reportId",
+            "in": "path",
+            "description": "凭证记录主键",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "当前有效或已过期的已审核版本可公开查看；PDF 下载，图片可预览",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "未公开或文件不存在"
+          }
+        },
+        "security": [
+          {},
+          {
+            "SaToken": []
+          }
+        ]
+      }
+    },
+    "/api/goods/myPublished": {
+      "get": {
+        "tags": [
+          "商品"
+        ],
+        "summary": "查询我发布的商品",
+        "description": "【需登录】当前发布者的商品，含非在售状态，最多 100 条。",
+        "operationId": "getMyPublished",
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultListGoodsInfo"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SaToken": []
+          }
+        ]
+      }
+    },
+    "/api/goods/detail/{id}": {
+      "get": {
+        "tags": [
+          "商品"
+        ],
+        "summary": "商品详情",
+        "description": "【公开】按商品主键查询。商品不存在时 data 可能为 null；浏览量按 IP 和商品短期去重。",
+        "operationId": "getDetail",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "商品数字主键",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultGoodsInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/favorite/list": {
+      "get": {
+        "tags": [
+          "收藏"
+        ],
+        "summary": "收藏列表",
+        "description": "【需登录】返回当前用户收藏的商品列表。",
+        "operationId": "getFavoriteList",
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultListGoodsInfo"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SaToken": []
+          }
+        ]
+      }
+    },
+    "/api/favorite/check": {
+      "get": {
+        "tags": [
+          "收藏"
+        ],
+        "summary": "检查是否收藏",
+        "description": "【可选登录】未登录时返回 false；已登录时返回本人收藏状态。",
+        "operationId": "checkFavorite",
+        "parameters": [
+          {
+            "name": "goodsId",
+            "in": "query",
+            "description": "商品主键",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultBoolean"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {},
+          {
+            "SaToken": []
+          }
+        ]
+      }
+    },
+    "/api/comment/list/{goodsId}": {
+      "get": {
+        "tags": [
+          "商品留言"
+        ],
+        "summary": "留言列表",
+        "description": "【公开】按商品编号返回留言与回复，parentId 指向父留言。",
+        "operationId": "getComments",
+        "parameters": [
+          {
+            "name": "goodsId",
+            "in": "path",
+            "description": "商品主键",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultListGoodsComment"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/category/list": {
+      "get": {
+        "tags": [
+          "商品分类"
+        ],
+        "summary": "分类列表",
+        "description": "【公开】只返回启用的分类，按 sort 升序；发布商品时使用 categoryId。",
+        "operationId": "getCategoryList",
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultListGoodsCategory"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/user/list": {
+      "get": {
+        "tags": [
+          "管理端 · 用户"
+        ],
+        "summary": "用户列表",
+        "description": "【管理员】按账号、昵称或电话及启用状态分页筛选，返回资料不含密码。",
+        "operationId": "list_1",
+        "parameters": [
+          {
+            "name": "pageNum",
+            "in": "query",
+            "description": "页码，从 1 开始",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "每页数量，默认 10，上限 100",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 10
+            }
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "description": "搜索关键字",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "0 停用，1 启用",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultPageResultSysUser"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SaToken": []
+          }
+        ]
+      }
+    },
+    "/api/admin/order/list": {
+      "get": {
+        "tags": [
+          "管理端 · 订单"
+        ],
+        "summary": "分页查询订单",
+        "description": "【管理员】按订单号、下单快照标题、双方昵称或账号检索。状态 5 交易中、2 已完成、3 已取消或退款。",
+        "operationId": "list_2",
+        "parameters": [
+          {
+            "name": "pageNum",
+            "in": "query",
+            "description": "页码，从 1 开始",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "每页数量，默认 10，上限 100",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 10
+            }
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "description": "搜索关键字",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "2 完成，3 取消或退款，5 交易中；省略为全部",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultPageResultGoodsOrder"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SaToken": []
+          }
+        ]
+      }
+    },
+    "/api/admin/order/detail/{id}": {
+      "get": {
+        "tags": [
+          "管理端 · 订单"
+        ],
+        "summary": "查询订单详情",
+        "description": "【管理员】返回订单基础信息及快照标题和图片；完整快照、资金流水和结算计划见 GET /api/order/{id}/trade。",
+        "operationId": "detail_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "订单数字主键 orderId，不是业务订单号",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultGoodsOrder"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SaToken": []
+          }
+        ]
+      }
+    },
+    "/api/admin/inspections": {
+      "get": {
+        "tags": [
+          "商品质检凭证"
+        ],
+        "summary": "分页查询凭证审核记录",
+        "description": "【管理员】按提交倒序。审核通过的记录按服务器时间进一步区分 VALID 和 EXPIRED。",
+        "operationId": "list_3",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "description": "PENDING / VALID / EXPIRED / REJECTED / REVOKED；省略为全部",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pageNum",
+            "in": "query",
+            "description": "页码，从 1 开始",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "每页数量，默认 10，上限 100",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultPageResultMapStringObject"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SaToken": []
+          }
+        ]
+      }
+    },
+    "/api/admin/dashboard/trend": {
+      "get": {
+        "tags": [
+          "管理端 · 交易概览"
+        ],
+        "summary": "按创建日查询用户、商品和普通购买交易趋势",
+        "description": "【管理员】按创建日期汇总，非到账日期。默认 7 天，非正数按 7 天，最多 30 天。",
+        "operationId": "trend",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "description": "近几天，默认 7，最多 30",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 7
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultListAdminDashboardTrendDTO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SaToken": []
+          }
+        ]
+      }
+    },
+    "/api/admin/dashboard/stats": {
+      "get": {
+        "tags": [
+          "管理端 · 交易概览"
+        ],
+        "summary": "查询交易概览、待审核商品凭证和保留期金额",
+        "description": "【管理员】成交额只计已完成的普通购买。pendingInspections 统计待审核商品凭证数量；retainedAmount 只统计已验收且处于保留期的冻结余额（元）。",
+        "operationId": "stats",
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultAdminDashboardStatsDTO"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SaToken": []
+          }
+        ]
+      }
+    },
+    "/api/admin/category/list": {
+      "get": {
+        "tags": [
+          "管理端 · 分类"
+        ],
+        "summary": "分类列表",
+        "description": "【管理员】按名称及启用状态筛选分类，不分页。",
+        "operationId": "list_4",
+        "parameters": [
+          {
+            "name": "keyword",
+            "in": "query",
+            "description": "搜索关键字",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "0 停用，1 启用",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultListGoodsCategory"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SaToken": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "UpdateUserDTO": {
+        "type": "object",
+        "properties": {
+          "nickname": {
+            "type": "string",
+            "description": "昵称"
+          },
+          "phone": {
+            "type": "string",
+            "description": "手机号"
+          },
+          "avatar": {
+            "type": "string",
+            "description": "头像路径"
+          }
+        }
+      },
+      "ResultVoid": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务码，200 成功；请勿仅检查 HTTP 状态",
+            "format": "int32",
+            "example": 200
+          },
+          "msg": {
+            "type": "string",
+            "description": "操作反馈或错误原因"
+          },
+          "data": {
+            "type": "object",
+            "description": "返回数据；无返回值或失败时为 null"
+          }
+        }
+      },
+      "UpdatePasswordDTO": {
+        "required": [
+          "newPassword",
+          "oldPassword"
+        ],
+        "type": "object",
+        "properties": {
+          "oldPassword": {
+            "type": "string",
+            "description": "原密码",
+            "writeOnly": true
+          },
+          "newPassword": {
+            "maxLength": 32,
+            "minLength": 6,
+            "type": "string",
+            "description": "新密码，6 至 32 位",
+            "writeOnly": true
+          }
+        }
+      },
+      "RegisterDTO": {
+        "required": [
+          "nickname",
+          "password",
+          "studentNo"
+        ],
+        "type": "object",
+        "properties": {
+          "studentNo": {
+            "pattern": "^[0-9a-zA-Z]{6,20}$",
+            "type": "string",
+            "description": "登录账号（历史字段名，非手机号登录）"
+          },
+          "nickname": {
+            "maxLength": 30,
+            "minLength": 1,
+            "type": "string",
+            "description": "昵称"
+          },
+          "password": {
+            "maxLength": 32,
+            "minLength": 6,
+            "type": "string",
+            "description": "登录密码，6 至 32 位",
+            "writeOnly": true
+          },
+          "phone": {
+            "pattern": "^$|^1[3-9]\\d{9}$",
+            "type": "string",
+            "description": "手机号"
+          }
+        }
+      },
+      "LoginDTO": {
+        "required": [
+          "password",
+          "studentNo"
+        ],
+        "type": "object",
+        "properties": {
+          "studentNo": {
+            "type": "string",
+            "description": "登录账号（历史字段名，非手机号登录）"
+          },
+          "password": {
+            "maxLength": 32,
+            "minLength": 6,
+            "type": "string",
+            "description": "登录密码，6 至 32 位",
+            "writeOnly": true
+          }
+        }
+      },
+      "ResultMapStringString": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务码，200 成功；请勿仅检查 HTTP 状态",
+            "format": "int32",
+            "example": 200
+          },
+          "msg": {
+            "type": "string",
+            "description": "操作反馈或错误原因"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "token": {
+                "type": "string",
+                "description": "Authorization 请求头原值"
+              }
+            },
+            "description": "会话信息"
+          }
+        }
+      },
+      "Action": {
+        "required": [
+          "action"
+        ],
+        "type": "object",
+        "properties": {
+          "action": {
+            "pattern": "PAY|SHIP|SIGN|ACCEPT|CANCEL|DEMO_DUE",
+            "type": "string",
+            "description": "当前允许的操作",
+            "example": "PAY",
+            "enum": [
+              "PAY",
+              "SHIP",
+              "SIGN",
+              "ACCEPT",
+              "CANCEL",
+              "DEMO_DUE"
+            ]
+          },
+          "trackingNo": {
+            "maxLength": 64,
+            "minLength": 0,
+            "type": "string",
+            "description": "仅 SHIP 必填；物流单号 1–64 字符"
+          },
+          "expectedStageNo": {
+            "type": "integer",
+            "description": "仅 DEMO_DUE 必填：下一期待结算的期号（2 或 3），重复请求不会结算后续期次",
+            "format": "int32",
+            "example": 2
+          }
+        },
+        "description": "只提交业务动作，不接受客户端指定金额、时间或操作人"
+      },
+      "CreateOrderDTO": {
+        "required": [
+          "goodsId",
+          "tradeType"
+        ],
+        "type": "object",
+        "properties": {
+          "goodsId": {
+            "minimum": 1,
+            "type": "integer",
+            "description": "待购买的在售商品数字主键",
+            "format": "int64",
+            "example": 3
+          },
+          "tradeType": {
+            "type": "integer",
+            "description": "仅接受整数 0，必须明确传入",
+            "format": "int32",
+            "example": 0,
+            "enum": [
+              0
+            ]
+          }
+        }
+      },
+      "GoodsOrder": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "integer",
+            "description": "数字主键，供订单接口路径使用",
+            "format": "int64"
+          },
+          "orderNo": {
+            "type": "string",
+            "description": "业务订单号"
+          },
+          "buyerId": {
+            "type": "integer",
+            "description": "买家主键",
+            "format": "int64"
+          },
+          "sellerId": {
+            "type": "integer",
+            "description": "卖家主键",
+            "format": "int64"
+          },
+          "goodsId": {
+            "type": "integer",
+            "description": "原商品主键，价格、标题和图片以下单快照为准",
+            "format": "int64"
+          },
+          "amount": {
+            "type": "number",
+            "description": "下单时的应付金额（元），非已付款标记"
+          },
+          "tradeType": {
+            "type": "integer",
+            "description": "普通购买",
+            "format": "int32",
+            "enum": [
+              0
+            ]
+          },
+          "status": {
+            "type": "integer",
+            "description": "5 进行中，2 已完成，3 已取消或已退款",
+            "format": "int32"
+          },
+          "createTime": {
+            "type": "string",
+            "description": "创建时间",
+            "format": "date-time"
+          },
+          "payDeadline": {
+            "type": "string",
+            "description": "付款截止时间，到达即失效",
+            "format": "date-time"
+          },
+          "trackingNo": {
+            "type": "string",
+            "description": "卖家发货单号，未发货时为空"
+          },
+          "acceptedAt": {
+            "type": "string",
+            "description": "买家验收时刻，三期计划的共同起点",
+            "format": "date-time"
+          },
+          "tradeStage": {
+            "type": "string",
+            "description": "交易履约阶段，与商品质检属性无关",
+            "enum": [
+              "WAIT_PAYMENT",
+              "WAIT_SHIP",
+              "SHIPPED",
+              "SIGNED",
+              "RETENTION",
+              "COMPLETED",
+              "CANCELLED",
+              "REFUNDED"
+            ]
+          },
+          "heldAmount": {
+            "type": "number",
+            "description": "已付款但尚未释放的金额（元），未付为零"
+          },
+          "settledAmount": {
+            "type": "number",
+            "description": "累计结算给卖家的金额（元）"
+          },
+          "refundedAmount": {
+            "type": "number",
+            "description": "累计退回买家的金额（元）"
+          },
+          "settlementDeadline": {
+            "type": "string",
+            "description": "下一期结算截止时间；未验收或已结清时为空",
+            "format": "date-time"
+          },
+          "versionNo": {
+            "type": "integer",
+            "description": "服务端并发版本号",
+            "format": "int32"
+          },
+          "goodsTitle": {
+            "type": "string",
+            "description": "快照商品标题"
+          },
+          "goodsImage": {
+            "type": "string",
+            "description": "快照商品图片 JSON 数组字符串"
+          },
+          "goodsStatus": {
+            "type": "integer",
+            "description": "当前库存状态：0 在售，1 已售，2 下架，4 交易锁定",
+            "format": "int32"
+          },
+          "buyerName": {
+            "type": "string",
+            "description": "买家昵称"
+          },
+          "sellerName": {
+            "type": "string",
+            "description": "卖家昵称"
+          }
+        },
+        "description": "返回数据；无返回值或失败时为 null"
+      },
+      "ResultGoodsOrder": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务码，200 成功；请勿仅检查 HTTP 状态",
+            "format": "int32",
+            "example": 200
+          },
+          "msg": {
+            "type": "string",
+            "description": "操作反馈或错误原因"
+          },
+          "data": {
+            "$ref": "#/components/schemas/GoodsOrder"
+          }
+        }
+      },
+      "GoodsInfo": {
+        "required": [
+          "categoryId",
+          "description",
+          "price",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "goodsId": {
+            "type": "integer",
+            "description": "商品主键；编辑时必填",
+            "format": "int64"
+          },
+          "userId": {
+            "type": "integer",
+            "description": "用户主键",
+            "format": "int64",
+            "readOnly": true
+          },
+          "categoryId": {
+            "type": "integer",
+            "description": "分类主键；创建分类时由系统分配",
+            "format": "int64"
+          },
+          "title": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string",
+            "description": "商品标题"
+          },
+          "description": {
+            "maxLength": 2000,
+            "minLength": 0,
+            "type": "string",
+            "description": "卖家描述"
+          },
+          "images": {
+            "maxLength": 5000,
+            "minLength": 0,
+            "type": "string",
+            "description": "图片相对路径组成的 JSON 数组字符串，如 []"
+          },
+          "originalPrice": {
+            "minimum": 0.01,
+            "exclusiveMinimum": false,
+            "type": "number",
+            "description": "原价（元）"
+          },
+          "price": {
+            "minimum": 0.1,
+            "exclusiveMinimum": false,
+            "type": "number",
+            "description": "售价（元），支持三期结算，最低 0.10 元",
+            "example": 2000
+          },
+          "status": {
+            "type": "integer",
+            "description": "商品状态：0 在售，1 已售，2 下架，4 交易锁定",
+            "format": "int32",
+            "readOnly": true
+          },
+          "viewCount": {
+            "type": "integer",
+            "description": "浏览次数",
+            "format": "int32",
+            "readOnly": true
+          },
+          "createTime": {
+            "type": "string",
+            "description": "创建时间",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "publisherName": {
+            "type": "string",
+            "description": "发布者昵称",
+            "readOnly": true
+          },
+          "publisherAvatar": {
+            "type": "string",
+            "description": "发布者头像",
+            "readOnly": true
+          },
+          "categoryName": {
+            "type": "string",
+            "description": "分类名称",
+            "readOnly": true
+          },
+          "inspection": {
+            "$ref": "#/components/schemas/InspectionSummary"
+          }
+        }
+      },
+      "GoodsQueryDTO": {
+        "type": "object",
+        "properties": {
+          "keyword": {
+            "type": "string",
+            "description": "标题或描述关键字"
+          },
+          "categoryId": {
+            "type": "integer",
+            "description": "分类主键；创建分类时由系统分配",
+            "format": "int64"
+          },
+          "sortType": {
+            "type": "integer",
+            "description": "0 最新，1 价格升序，2 浏览量降序",
+            "format": "int32"
+          },
+          "pageNum": {
+            "type": "integer",
+            "description": "页码，从 1 开始",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "每页 1 至 100 条，默认 10",
+            "format": "int32"
+          },
+          "userId": {
+            "type": "integer",
+            "description": "用户主键",
+            "format": "int64"
+          },
+          "status": {
+            "type": "integer",
+            "description": "-1 全部，0 在售，1 已售，2 下架，4 交易锁定",
+            "format": "int32"
+          }
+        }
+      },
+      "PageResultGoodsInfo": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "description": "匹配的记录总数",
+            "format": "int64"
+          },
+          "list": {
+            "type": "array",
+            "description": "当前页记录",
+            "items": {
+              "$ref": "#/components/schemas/GoodsInfo"
+            }
+          }
+        },
+        "description": "返回数据；无返回值或失败时为 null"
+      },
+      "ResultPageResultGoodsInfo": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务码，200 成功；请勿仅检查 HTTP 状态",
+            "format": "int32",
+            "example": 200
+          },
+          "msg": {
+            "type": "string",
+            "description": "操作反馈或错误原因"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageResultGoodsInfo"
+          }
+        }
+      },
+      "ResultString": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务码，200 成功；请勿仅检查 HTTP 状态",
+            "format": "int32",
+            "example": 200
+          },
+          "msg": {
+            "type": "string",
+            "description": "操作反馈或错误原因"
+          },
+          "data": {
+            "type": "string",
+            "description": "返回数据；无返回值或失败时为 null"
+          }
+        }
+      },
+      "GoodsComment": {
+        "required": [
+          "content",
+          "goodsId"
+        ],
+        "type": "object",
+        "properties": {
+          "commentId": {
+            "type": "integer",
+            "description": "留言主键",
+            "format": "int64",
+            "readOnly": true
+          },
+          "goodsId": {
+            "type": "integer",
+            "description": "商品主键；编辑时必填",
+            "format": "int64"
+          },
+          "userId": {
+            "type": "integer",
+            "description": "用户主键",
+            "format": "int64",
+            "readOnly": true
+          },
+          "content": {
+            "maxLength": 1000,
+            "minLength": 0,
+            "type": "string",
+            "description": "留言正文"
+          },
+          "parentId": {
+            "type": "integer",
+            "description": "回复的父留言编号，根留言可省略",
+            "format": "int64"
+          },
+          "createTime": {
+            "type": "string",
+            "description": "创建时间",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "nickname": {
+            "type": "string",
+            "description": "昵称",
+            "readOnly": true
+          },
+          "avatar": {
+            "type": "string",
+            "description": "头像路径",
+            "readOnly": true
+          },
+          "parentNickname": {
+            "type": "string",
+            "description": "父留言作者昵称",
+            "readOnly": true
+          }
+        }
+      },
+      "Review": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "description": "审核凭证资料与商品的关联性",
+            "enum": [
+              "APPROVED",
+              "REJECTED"
+            ]
+          },
+          "remark": {
+            "type": "string",
+            "description": "驳回时必填，最多 500 字"
+          }
+        }
+      },
+      "GoodsCategory": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "integer",
+            "description": "分类主键；创建分类时由系统分配",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string",
+            "description": "分类名称"
+          },
+          "parentId": {
+            "type": "integer",
+            "description": "父分类主键，顶级为 0",
+            "format": "int64"
+          },
+          "sort": {
+            "type": "integer",
+            "description": "展示顺序，升序",
+            "format": "int32"
+          },
+          "status": {
+            "type": "integer",
+            "description": "0 禁用，1 启用",
+            "format": "int32"
+          }
+        }
+      },
+      "ResultGoodsCategory": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务码，200 成功；请勿仅检查 HTTP 状态",
+            "format": "int32",
+            "example": 200
+          },
+          "msg": {
+            "type": "string",
+            "description": "操作反馈或错误原因"
+          },
+          "data": {
+            "$ref": "#/components/schemas/GoodsCategory"
+          }
+        }
+      },
+      "ResultSysUser": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务码，200 成功；请勿仅检查 HTTP 状态",
+            "format": "int32",
+            "example": 200
+          },
+          "msg": {
+            "type": "string",
+            "description": "操作反馈或错误原因"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SysUser"
+          }
+        }
+      },
+      "SysUser": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "integer",
+            "description": "用户主键",
+            "format": "int64"
+          },
+          "studentNo": {
+            "type": "string",
+            "description": "登录账号（历史字段名，非手机号登录）"
+          },
+          "nickname": {
+            "type": "string",
+            "description": "昵称"
+          },
+          "phone": {
+            "type": "string",
+            "description": "手机号"
+          },
+          "avatar": {
+            "type": "string",
+            "description": "头像路径"
+          },
+          "status": {
+            "type": "integer",
+            "description": "0 禁用，1 启用",
+            "format": "int32"
+          },
+          "role": {
+            "type": "integer",
+            "description": "0 普通用户，1 管理员",
+            "format": "int32"
+          },
+          "createTime": {
+            "type": "string",
+            "description": "创建时间",
+            "format": "date-time"
+          }
+        },
+        "description": "返回数据；无返回值或失败时为 null"
+      },
+      "Detail": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "$ref": "#/components/schemas/GoodsOrder"
+          },
+          "snapshot": {
+            "$ref": "#/components/schemas/Snapshot"
+          },
+          "plans": {
+            "type": "array",
+            "description": "付款后生成，按期号升序；未付款为空数组",
+            "items": {
+              "$ref": "#/components/schemas/Plan"
+            }
+          },
+          "actions": {
+            "type": "array",
+            "description": "当前用户可用动作；DEMO_DUE 仅限演示管理员",
+            "items": {
+              "type": "string",
+              "enum": [
+                "PAY",
+                "SHIP",
+                "SIGN",
+                "ACCEPT",
+                "CANCEL",
+                "DEMO_DUE"
+              ]
+            }
+          },
+          "ledger": {
+            "type": "array",
+            "description": "资金流水，按写入顺序排列",
+            "items": {
+              "type": "object",
+              "properties": {
+                "record_no": {
+                  "type": "string",
+                  "description": "唯一流水号"
+                },
+                "record_type": {
+                  "type": "string",
+                  "description": "HOLD 冻结，RELEASE 放款，REFUND 退款"
+                },
+                "amount": {
+                  "type": "number",
+                  "description": "本笔金额（元）"
+                },
+                "receiver_type": {
+                  "type": "string",
+                  "description": "PLATFORM / SELLER / BUYER"
+                },
+                "remark": {
+                  "type": "string",
+                  "description": "流水摘要"
+                },
+                "created_time": {
+                  "type": "string",
+                  "description": "入账时间"
+                }
+              }
+            }
+          },
+          "events": {
+            "type": "array",
+            "description": "交易事件，时间正序",
+            "items": {
+              "type": "object",
+              "properties": {
+                "event_type": {
+                  "type": "string",
+                  "description": "交易动作或系统事件"
+                },
+                "actor_role": {
+                  "type": "string",
+                  "description": "BUYER / SELLER / ADMIN / SYSTEM"
+                },
+                "detail": {
+                  "type": "string",
+                  "description": "事件描述"
+                },
+                "created_time": {
+                  "type": "string",
+                  "description": "事件时间"
+                }
+              }
+            }
+          }
+        },
+        "description": "交易详情：下单快照、三期计划、可用动作、流水与事件"
+      },
+      "Plan": {
+        "type": "object",
+        "properties": {
+          "stageNo": {
+            "type": "integer",
+            "description": "期号，从 1 开始",
+            "format": "int32"
+          },
+          "ratio": {
+            "type": "integer",
+            "description": "整数百分比，依次 60、30、10",
+            "format": "int32"
+          },
+          "amount": {
+            "type": "number",
+            "description": "本期金额（元）；末期补足分币尾差"
+          },
+          "delayHours": {
+            "type": "integer",
+            "description": "相对买家验收时刻的小时数，依次 0、48、168",
+            "format": "int32"
+          },
+          "dueAt": {
+            "type": "string",
+            "description": "计划执行时间，验收后确定",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "description": "等待验收、待执行、已结算、已取消",
+            "enum": [
+              "WAITING",
+              "PENDING",
+              "EXECUTED",
+              "CANCELLED"
+            ]
+          },
+          "executedAt": {
+            "type": "string",
+            "description": "实际执行时间，仅已结算时有值",
+            "format": "date-time"
+          }
+        },
+        "description": "付款后生成，按期号升序；未付款为空数组"
+      },
+      "ResultDetail": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务码，200 成功；请勿仅检查 HTTP 状态",
+            "format": "int32",
+            "example": 200
+          },
+          "msg": {
+            "type": "string",
+            "description": "操作反馈或错误原因"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Detail"
+          }
+        }
+      },
+      "Snapshot": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "下单时标题"
+          },
+          "price": {
+            "type": "number",
+            "description": "下单时售价（元）"
+          },
+          "description": {
+            "type": "string",
+            "description": "下单时卖家描述"
+          },
+          "images": {
+            "type": "string",
+            "description": "图片路径 JSON 数组字符串，与商品接口一致"
+          },
+          "inspection": {
+            "$ref": "#/components/schemas/InspectionSummary"
+          }
+        }
+      },
+      "ResultListGoodsOrder": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务码，200 成功；请勿仅检查 HTTP 状态",
+            "format": "int32",
+            "example": 200
+          },
+          "msg": {
+            "type": "string",
+            "description": "操作反馈或错误原因"
+          },
+          "data": {
+            "type": "array",
+            "description": "返回数据；无返回值或失败时为 null",
+            "items": {
+              "$ref": "#/components/schemas/GoodsOrder"
+            }
+          }
+        }
+      },
+      "ResultListMapStringObject": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务码，200 成功；请勿仅检查 HTTP 状态",
+            "format": "int32",
+            "example": 200
+          },
+          "msg": {
+            "type": "string",
+            "description": "操作反馈或错误原因"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InspectionRecord"
+            }
+          }
+        }
+      },
+      "ResultListGoodsInfo": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务码，200 成功；请勿仅检查 HTTP 状态",
+            "format": "int32",
+            "example": 200
+          },
+          "msg": {
+            "type": "string",
+            "description": "操作反馈或错误原因"
+          },
+          "data": {
+            "type": "array",
+            "description": "返回数据；无返回值或失败时为 null",
+            "items": {
+              "$ref": "#/components/schemas/GoodsInfo"
+            }
+          }
+        }
+      },
+      "ResultGoodsInfo": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务码，200 成功；请勿仅检查 HTTP 状态",
+            "format": "int32",
+            "example": 200
+          },
+          "msg": {
+            "type": "string",
+            "description": "操作反馈或错误原因"
+          },
+          "data": {
+            "$ref": "#/components/schemas/GoodsInfo"
+          }
+        }
+      },
+      "ResultBoolean": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务码，200 成功；请勿仅检查 HTTP 状态",
+            "format": "int32",
+            "example": 200
+          },
+          "msg": {
+            "type": "string",
+            "description": "操作反馈或错误原因"
+          },
+          "data": {
+            "type": "boolean",
+            "description": "返回数据；无返回值或失败时为 null"
+          }
+        }
+      },
+      "ResultListGoodsComment": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务码，200 成功；请勿仅检查 HTTP 状态",
+            "format": "int32",
+            "example": 200
+          },
+          "msg": {
+            "type": "string",
+            "description": "操作反馈或错误原因"
+          },
+          "data": {
+            "type": "array",
+            "description": "返回数据；无返回值或失败时为 null",
+            "items": {
+              "$ref": "#/components/schemas/GoodsComment"
+            }
+          }
+        }
+      },
+      "ResultListGoodsCategory": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务码，200 成功；请勿仅检查 HTTP 状态",
+            "format": "int32",
+            "example": 200
+          },
+          "msg": {
+            "type": "string",
+            "description": "操作反馈或错误原因"
+          },
+          "data": {
+            "type": "array",
+            "description": "返回数据；无返回值或失败时为 null",
+            "items": {
+              "$ref": "#/components/schemas/GoodsCategory"
+            }
+          }
+        }
+      },
+      "PageResultSysUser": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "description": "匹配的记录总数",
+            "format": "int64"
+          },
+          "list": {
+            "type": "array",
+            "description": "当前页记录",
+            "items": {
+              "$ref": "#/components/schemas/SysUser"
+            }
+          }
+        },
+        "description": "返回数据；无返回值或失败时为 null"
+      },
+      "ResultPageResultSysUser": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务码，200 成功；请勿仅检查 HTTP 状态",
+            "format": "int32",
+            "example": 200
+          },
+          "msg": {
+            "type": "string",
+            "description": "操作反馈或错误原因"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageResultSysUser"
+          }
+        }
+      },
+      "PageResultGoodsOrder": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "description": "匹配的记录总数",
+            "format": "int64"
+          },
+          "list": {
+            "type": "array",
+            "description": "当前页记录",
+            "items": {
+              "$ref": "#/components/schemas/GoodsOrder"
+            }
+          }
+        },
+        "description": "返回数据；无返回值或失败时为 null"
+      },
+      "ResultPageResultGoodsOrder": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务码，200 成功；请勿仅检查 HTTP 状态",
+            "format": "int32",
+            "example": 200
+          },
+          "msg": {
+            "type": "string",
+            "description": "操作反馈或错误原因"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageResultGoodsOrder"
+          }
+        }
+      },
+      "PageResultMapStringObject": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "description": "匹配的记录总数",
+            "format": "int64"
+          },
+          "list": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InspectionRecord"
+            }
+          }
+        },
+        "description": "返回数据；无返回值或失败时为 null"
+      },
+      "ResultPageResultMapStringObject": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务码，200 成功；请勿仅检查 HTTP 状态",
+            "format": "int32",
+            "example": 200
+          },
+          "msg": {
+            "type": "string",
+            "description": "操作反馈或错误原因"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageResultMapStringObject"
+          }
+        }
+      },
+      "AdminDashboardTrendDTO": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "统计日期 yyyy-MM-dd"
+          },
+          "orderCount": {
+            "type": "integer",
+            "description": "当日购买订单数",
+            "format": "int64"
+          },
+          "gmv": {
+            "type": "number",
+            "description": "当日创建且已完成的购买金额（元）"
+          },
+          "newUsers": {
+            "type": "integer",
+            "description": "当日新增用户",
+            "format": "int64"
+          },
+          "newGoods": {
+            "type": "integer",
+            "description": "当日新增商品",
+            "format": "int64"
+          }
+        },
+        "description": "返回数据；无返回值或失败时为 null"
+      },
+      "ResultListAdminDashboardTrendDTO": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务码，200 成功；请勿仅检查 HTTP 状态",
+            "format": "int32",
+            "example": 200
+          },
+          "msg": {
+            "type": "string",
+            "description": "操作反馈或错误原因"
+          },
+          "data": {
+            "type": "array",
+            "description": "返回数据；无返回值或失败时为 null",
+            "items": {
+              "$ref": "#/components/schemas/AdminDashboardTrendDTO"
+            }
+          }
+        }
+      },
+      "AdminDashboardStatsDTO": {
+        "type": "object",
+        "properties": {
+          "userTotal": {
+            "type": "integer",
+            "description": "用户数",
+            "format": "int64"
+          },
+          "userToday": {
+            "type": "integer",
+            "description": "今日新增用户",
+            "format": "int64"
+          },
+          "goodsTotal": {
+            "type": "integer",
+            "description": "商品总数",
+            "format": "int64"
+          },
+          "goodsOnSale": {
+            "type": "integer",
+            "description": "在售商品数",
+            "format": "int64"
+          },
+          "goodsToday": {
+            "type": "integer",
+            "description": "今日新增商品",
+            "format": "int64"
+          },
+          "orderTotal": {
+            "type": "integer",
+            "description": "购买订单数",
+            "format": "int64"
+          },
+          "orderToday": {
+            "type": "integer",
+            "description": "今日创建的购买订单数",
+            "format": "int64"
+          },
+          "orderCompletedTotal": {
+            "type": "integer",
+            "description": "已完成购买订单数",
+            "format": "int64"
+          },
+          "orderCompletedToday": {
+            "type": "integer",
+            "description": "今日创建且已完成的购买订单数",
+            "format": "int64"
+          },
+          "gmvTotal": {
+            "type": "number",
+            "description": "已完成购买订单金额合计（元）"
+          },
+          "gmvToday": {
+            "type": "number",
+            "description": "今日创建且已完成的购买金额（元）"
+          },
+          "pendingInspections": {
+            "type": "integer",
+            "description": "状态为 PENDING 的待审核商品凭证数",
+            "format": "int64"
+          },
+          "retainedAmount": {
+            "type": "number",
+            "description": "保留期内尾款合计（元）"
+          }
+        },
+        "description": "返回数据；无返回值或失败时为 null"
+      },
+      "ResultAdminDashboardStatsDTO": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务码，200 成功；请勿仅检查 HTTP 状态",
+            "format": "int32",
+            "example": 200
+          },
+          "msg": {
+            "type": "string",
+            "description": "操作反馈或错误原因"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AdminDashboardStatsDTO"
+          }
+        }
+      },
+      "InspectionSummary": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "NONE",
+              "PENDING",
+              "VALID",
+              "EXPIRED",
+              "REJECTED",
+              "REVOKED"
+            ]
+          },
+          "hasInspection": {
+            "type": "boolean",
+            "description": "存在可公开查看的已审核记录，含过期"
+          },
+          "isExpired": {
+            "type": "boolean",
+            "description": "已审核且到期"
+          },
+          "reportId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "institution": {
+            "type": "string",
+            "description": "出具机构"
+          },
+          "reportNo": {
+            "type": "string",
+            "description": "外部编号"
+          },
+          "inspectedAt": {
+            "type": "string",
+            "description": "质检时间"
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "有效期截止"
+          },
+          "fileUrl": {
+            "type": "string",
+            "description": "权限受控的文件访问路径"
+          }
+        },
+        "description": "可选商品质检信息。未公示状态仅返回状态和布尔属性。"
+      },
+      "InspectionRecord": {
+        "type": "object",
+        "properties": {
+          "reportId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "goodsId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "goodsTitle": {
+            "type": "string",
+            "description": "商品标题"
+          },
+          "sellerId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "institution": {
+            "type": "string",
+            "description": "出具机构"
+          },
+          "reportNo": {
+            "type": "string",
+            "description": "外部编号"
+          },
+          "inspectedAt": {
+            "type": "string",
+            "description": "质检日期"
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "有效截止时间"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "提交日期"
+          },
+          "reviewedAt": {
+            "type": "string",
+            "description": "审核日期"
+          },
+          "status": {
+            "type": "string",
+            "description": "PENDING / VALID / EXPIRED / REJECTED / REVOKED"
+          },
+          "remark": {
+            "type": "string",
+            "description": "审核意见或作废说明"
+          },
+          "fileUrl": {
+            "type": "string",
+            "description": "文件阅读链接"
+          },
+          "hasInspection": {
+            "type": "boolean"
+          },
+          "isExpired": {
+            "type": "boolean"
+          }
+        },
+        "description": "凭证管理视图，仅卖家或管理员可查原件及审核意见"
+      }
+    },
+    "securitySchemes": {
+      "SaToken": {
+        "type": "apiKey",
+        "description": "填写登录接口返回的 data.token 原值",
+        "name": "Authorization",
+        "in": "header"
+      }
+    }
+  }
+}

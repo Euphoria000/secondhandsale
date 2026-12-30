@@ -1,0 +1,12 @@
+*
+!pom.xml
+!src/
+!src/**
+**/application-dev.*
+**/application-local.*
+**/.env*
+**/uploads/
+**/inspection-private/
+**/*.pem
+**/*.key
+src/main/resources/sql/demo.sql

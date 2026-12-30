@@ -1,0 +1,199 @@
+/* ============================================
+ * 验享购 - 全局设计令牌
+ * 统一颜色、字体、阴影、圆角等视觉变量
+ * ========================================== */
+
+:root {
+  /* ---- 品牌主色 ---- */
+  --color-primary: #087b69;
+  --color-primary-light: #11907c;
+  --color-primary-dark: #056455;
+  --color-primary-gradient: linear-gradient(135deg, #11907c, #087b69);
+  --color-primary-gradient-hover: linear-gradient(135deg, #087b69, #056455);
+  --color-primary-bg: #e2f3eb;
+  --color-primary-shadow: rgba(8, 123, 105, 0.3);
+
+  /* ---- 辅助色 ---- */
+  --color-success: #67c23a;
+  --color-success-light: #95d475;
+  --color-success-gradient: linear-gradient(135deg, #67c23a, #95d475);
+  --color-warning: #f59e0b;
+  --color-danger: #f56c6c;
+  --color-info: #909399;
+
+  /* ---- 文字色 ---- */
+  --color-text-heading: #143b36;
+  --color-text-body: #26433e;
+  --color-text-secondary: #64748b;
+  --color-text-muted: #909399;
+  --color-text-placeholder: #95a5a6;
+
+  /* ---- 背景色 ---- */
+  --color-bg-page: #f6f9f7;
+  --color-bg-card: #ffffff;
+  --color-bg-hover: #f1f5f9;
+  --color-bg-input: #f8f9fa;
+
+  /* ---- 边框色 ---- */
+  --color-border: #e1eae6;
+  --color-border-light: #eef3f0;
+
+  /* ---- 字体 ---- */
+  --font-family: 'Microsoft YaHei', 'PingFang SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
+  --font-size-xs: 12px;
+  --font-size-sm: 13px;
+  --font-size-base: 14px;
+  --font-size-lg: 16px;
+  --font-size-xl: 18px;
+  --font-size-2xl: 24px;
+
+  /* ---- 圆角 ---- */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-full: 20px;
+
+  /* ---- 阴影 ---- */
+  --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 15px rgba(0, 0, 0, 0.03);
+  --shadow-lg: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.06);
+  --shadow-primary: 0 4px 15px var(--color-primary-shadow);
+
+  /* ---- 过渡 ---- */
+  --transition-fast: 0.2s ease;
+  --transition-normal: 0.3s ease;
+  --transition-smooth: 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-image: 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ---- 暗色主题 ---- */
+[data-theme="dark"] {
+  --color-primary: #6dddc8;
+  --color-primary-light: #17a78f;
+  --color-primary-dark: #93e3d2;
+  --color-primary-gradient: linear-gradient(135deg, #087b69, #086255);
+  --color-primary-gradient-hover: linear-gradient(135deg, #17a78f, #087b69);
+  --color-primary-bg: #163f38;
+  --color-primary-shadow: rgba(47, 196, 166, 0.25);
+
+  --color-success: #85e37a;
+  --color-success-light: #a5e89e;
+  --color-warning: #fbbf24;
+  --color-danger: #f87171;
+  --color-info: #a1a1aa;
+
+  --color-text-heading: #f1f5f9;
+  --color-text-body: #e2e8f0;
+  --color-text-secondary: #94a3b8;
+  --color-text-muted: #64748b;
+  --color-text-placeholder: #64748b;
+
+  --color-bg-page: #0f172a;
+  --color-bg-card: #1e293b;
+  --color-bg-hover: #334155;
+  --color-bg-input: #1e293b;
+
+  --color-border: #334155;
+  --color-border-light: #1e293b;
+
+  --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.2);
+  --shadow-md: 0 4px 15px rgba(0, 0, 0, 0.15);
+  --shadow-lg: 0 10px 25px -5px rgba(0, 0, 0, 0.25);
+  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
+}
+
+/* 暗色模式下 Element Plus 组件适配 */
+[data-theme="dark"] .el-header {
+  background-color: #1e293b !important;
+  border-bottom: 1px solid #334155;
+}
+[data-theme="dark"] .el-card {
+  background-color: #1e293b;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+[data-theme="dark"] .el-menu {
+  background-color: transparent !important;
+  --el-menu-text-color: #e2e8f0;
+  --el-menu-hover-bg-color: #334155;
+}
+[data-theme="dark"] .el-dialog {
+  background-color: #1e293b;
+}
+[data-theme="dark"] .el-input__wrapper {
+  background-color: #0f172a !important;
+  box-shadow: 0 0 0 1px #334155 inset !important;
+}
+[data-theme="dark"] .el-input__inner {
+  color: #e2e8f0;
+}
+[data-theme="dark"] .el-form-item__label {
+  color: #e2e8f0;
+}
+[data-theme="dark"] .el-table {
+  --el-table-bg-color: #1e293b;
+  --el-table-tr-bg-color: #1e293b;
+  --el-table-header-bg-color: #0f172a;
+  --el-table-text-color: #e2e8f0;
+  --el-table-header-text-color: #e2e8f0;
+  --el-table-border-color: #334155;
+}
+[data-theme="dark"] .el-pagination {
+  --el-pagination-bg-color: #1e293b;
+  --el-pagination-text-color: #e2e8f0;
+  --el-pagination-button-bg-color: #334155;
+}
+[data-theme="dark"] .el-dropdown-menu {
+  background-color: #1e293b;
+  border-color: #334155;
+}
+[data-theme="dark"] .el-dropdown-menu__item {
+  color: #e2e8f0;
+}
+[data-theme="dark"] .el-popover {
+  background-color: #1e293b;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+
+/* ---- 全局基础样式 ---- */
+body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-family);
+  color: var(--color-text-body);
+  background-color: var(--color-bg-page);
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* ---- Element Plus 全局主题覆盖 ---- */
+
+/* 分页器主色 */
+.el-pagination.is-background .el-pager li.is-active {
+  background-color: var(--color-primary) !important;
+}
+
+/* 菜单项 hover 色 */
+.el-menu-item:hover {
+  color: var(--color-primary) !important;
+  background-color: var(--color-primary-bg) !important;
+}
+
+/* 卡片圆角统一 */
+.el-card {
+  border-radius: var(--radius-lg);
+}
+
+html:root {
+  --el-color-primary: #087b69;
+  --el-color-primary-light-3: #269784;
+  --el-color-primary-light-5: #6db6a4;
+  --el-color-primary-light-7: #addbcf;
+  --el-color-primary-light-8: #cde9df;
+  --el-color-primary-light-9: #e5f5ee;
+  --el-color-primary-dark-2: #056455;
+  --el-border-radius-base: 9px;
+  --el-font-family: var(--font-family);
+}
+html[data-theme="dark"] { --el-text-color-primary:#edf5f5; --el-text-color-regular:#c8d9df; --el-fill-color-light:#243b4a; --el-bg-color:#1e293b; --el-bg-color-overlay:#1e293b; --el-border-color:#364650; --el-border-color-light:#445565; }

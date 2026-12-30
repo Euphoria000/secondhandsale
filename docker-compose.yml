@@ -1,0 +1,59 @@
+# Local demonstration stack only. Set DB_PASSWORD before starting.
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: yanxiang-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD for the local demo}
+      MYSQL_DATABASE: yx_showcase
+      MYSQL_CHARSET: utf8mb4
+      MYSQL_COLLATION: utf8mb4_unicode_ci
+    ports:
+      - "127.0.0.1:13308:3306"
+    volumes:
+      - yx_v2_mysql_data:/var/lib/mysql
+      - ./backend/src/main/resources/sql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./backend/src/main/resources/sql/inspection-v2.sql:/docker-entrypoint-initdb.d/02-inspection.sql:ro
+      - ./backend/src/main/resources/sql/trade-v2.sql:/docker-entrypoint-initdb.d/03-trade.sql:ro
+      - ./backend/src/main/resources/sql/demo.sql:/docker-entrypoint-initdb.d/04-demo.sql:ro
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: ./backend
+    container_name: yanxiang-backend
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:mysql://mysql:3306/yx_showcase?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai
+      DB_USERNAME: root
+      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD for the local demo}
+      UPLOAD_DIR: /app/uploads
+      FILE_INSPECTION_DIR: /app/inspection-private
+      CORS_ORIGINS: http://localhost,http://localhost:80
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - yx_v2_uploads:/app/uploads
+      - yx_v2_proofs:/app/inspection-private
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build: ./front
+    container_name: yanxiang-frontend
+    ports:
+      - "127.0.0.1:80:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  yx_v2_mysql_data:
+  yx_v2_uploads:
+  yx_v2_proofs:

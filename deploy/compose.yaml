@@ -1,0 +1,73 @@
+name: yanxiang-v2-prod
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    environment:
+      MYSQL_DATABASE: yanxiang
+      MYSQL_USER: yanxiang
+      MYSQL_PASSWORD: ${DB_PASSWORD:?missing DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?missing MYSQL_ROOT_PASSWORD}
+      MYSQL_ROOT_HOST: localhost
+      TZ: Asia/Shanghai
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          MYSQL_PWD="$${MYSQL_PASSWORD}" mysql -h 127.0.0.1 -u "$${MYSQL_USER}"
+          "$${MYSQL_DATABASE}" -e 'SELECT 1 FROM settlement_plan LIMIT 1'
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 40s
+
+  backend:
+    image: ${BACKEND_IMAGE:?missing BACKEND_IMAGE}
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:mysql://mysql:3306/yanxiang?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai&sslMode=REQUIRED
+      DB_USERNAME: yanxiang
+      DB_PASSWORD: ${DB_PASSWORD:?missing DB_PASSWORD}
+      CORS_ORIGINS: ${PUBLIC_ORIGIN:?missing PUBLIC_ORIGIN}
+      UPLOAD_DIR: /app/uploads
+      FILE_INSPECTION_DIR: /app/inspection-private
+      TRADE_DEMO: "false"
+      TZ: Asia/Shanghai
+      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health
+    volumes:
+      - uploads:/app/uploads
+      - proofs:/app/inspection-private
+
+  frontend:
+    image: ${FRONTEND_IMAGE:?missing FRONTEND_IMAGE}
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_started
+        restart: true
+    ports:
+      - "${WEB_BIND:-0.0.0.0}:${WEB_PORT:-8088}:80"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          wget -q -O /dev/null http://127.0.0.1/ &&
+          wget -q -O - http://127.0.0.1/actuator/health | grep -q '"status":"UP"'
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 45s
+
+volumes:
+  mysql_data:
+  uploads:
+  proofs:

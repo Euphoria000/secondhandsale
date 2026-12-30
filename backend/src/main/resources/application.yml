@@ -1,0 +1,76 @@
+server:
+  port: 8080
+
+springdoc:
+  paths-to-match: /api/**
+  default-produces-media-type: application/json
+  swagger-ui:
+    tags-sorter: alpha
+    operations-sorter: alpha
+
+campus:
+  # 允许跨域的前端地址，多个用逗号分隔
+  cors-origins: http://localhost:5173,http://localhost:3000
+
+spring:
+  profiles:
+    active: dev
+  application:
+    name: yanxiang-trade-v2
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: ${DB_URL:jdbc:mysql://localhost:3306/yx_showcase?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+
+# Actuator 端点配置
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.campus.pojo
+  configuration:
+    map-underscore-to-camel-case: true
+
+sa-token:
+  token-name: Authorization
+  timeout: 2592000
+  active-timeout: -1
+  is-concurrent: true
+  is-share: true
+  token-style: uuid
+  is-log: false
+
+file:
+  # 文件上传目录，基于启动目录(user.dir)解析，默认在 backend 目录下启动
+  # 如需自定义，改为绝对路径即可（例如 D:/uploads/）
+  upload-dir: ${UPLOAD_DIR:${user.dir}/uploads/}
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %clr(%5p) %clr([%thread]){faint} %clr(%logger{36}){cyan} %clr(:){faint} %msg%n"
+
+# 开发环境请创建 application-dev.yml（已被 .gitignore 忽略），参考内容：
+# mybatis:
+#   configuration:
+#     log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+# logging:
+#   level:
+#     com.campus: DEBUG
