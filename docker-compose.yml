@@ -15,7 +15,8 @@ services:
       - ./backend/src/main/resources/sql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
       - ./backend/src/main/resources/sql/inspection-v2.sql:/docker-entrypoint-initdb.d/02-inspection.sql:ro
       - ./backend/src/main/resources/sql/trade-v2.sql:/docker-entrypoint-initdb.d/03-trade.sql:ro
-      - ./backend/src/main/resources/sql/demo.sql:/docker-entrypoint-initdb.d/04-demo.sql:ro
+      - ./backend/src/main/resources/sql/qms-v3.sql:/docker-entrypoint-initdb.d/04-qms.sql:ro
+      - ./backend/src/main/resources/sql/demo.sql:/docker-entrypoint-initdb.d/05-demo.sql:ro
     command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]

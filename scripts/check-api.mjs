@@ -15,7 +15,7 @@ const endpoints = {
   'admin/goods': ['POST list','POST updateStatus'], 'admin/order': ['GET list','GET detail/{id}'],
   'goods/{goodsId}/inspections': ['GET','POST','POST {reportId}/revoke'],
   'admin/inspections': ['GET','POST {reportId}/review','POST {reportId}/revoke'],
-  inspections: ['GET {reportId}/file'],
+  inspections: ['GET {reportId}/file','GET {reportId}/trace'],
   'admin/dashboard': ['GET stats','GET trend']
 }
 const current = Object.entries(endpoints).flatMap(([prefix, entries]) => entries.map(entry => {
@@ -58,12 +58,13 @@ const rows = current.map(key => {
 const models=spec.components.schemas
 assert.deepEqual(models.CreateOrderDTO.properties.tradeType.enum,[0])
 assert.deepEqual(models.Review.properties.decision.enum,['APPROVED','REJECTED'])
+assert.ok(models.InspectionSummary.properties.versionNo && models.InspectionRecord.properties.published && models.Review.properties.basis)
 assert.deepEqual(models.Action.properties.action.enum,['PAY','SHIP','SIGN','ACCEPT','CANCEL','DEMO_DUE'])
 assert.ok(models.Detail.properties.plans && models.Detail.properties.snapshot && models.GoodsInfo.properties.inspection)
 assert.ok(models.Detail.properties.ledger.items.properties.amount)
 assert.ok(!models.GoodsQueryDTO.properties.safePageSize && !models.GoodsInfo.properties.isExchange && !models.SysUser.properties.points)
 assert.ok(!models.SysUser.properties.password)
-const md=`# 验享购｜当前接口与路由台账\n\n版本 ${spec.info.version}。由 [核对脚本](../scripts/check-api.mjs) 按运行实例导出，与保留清单逐项比对。[业务手册](05-接口手册.md) · [可导入的 OpenAPI 文件](openapi.json) · [变更记录](迭代1-3-实现约定.md)\n\n## 业务接口（${rows.length} 项）\n\n按 HTTP 方法和路径计数，参数名后 ? 表示可选。JSON 请求体字段和响应模型展开见 OpenAPI。管理员接口还需验证 admin 角色；“需登录”不等于能操作他人订单。\n\n|方法|路径|身份|操作|输入|响应模型|\n|---|---|---|---|---|---|\n${rows.join('\n')}\n\n## 组件路由（${routes.length} 项）\n\n不含空子路由重定向。买卖订单通过 /user?tab=buy 和 /user?tab=sell 进入。\n\n|路由|页面|组件|\n|---|---|---|\n${routes.join('\n')}\n`
+const md=`# 验享购｜当前接口与路由台账\n\n版本 ${spec.info.version}。由 [核对脚本](../scripts/check-api.mjs) 按运行实例导出，与保留清单逐项比对。[业务手册](05-接口手册.md) · [可导入的 OpenAPI 文件](openapi.json) · [变更记录](迭代4-QMS质量管理.md)\n\n## 业务接口（${rows.length} 项）\n\n按 HTTP 方法和路径计数，参数名后 ? 表示可选。JSON 请求体字段和响应模型展开见 OpenAPI。管理员接口还需验证 admin 角色；“需登录”不等于能操作他人订单。\n\n|方法|路径|身份|操作|输入|响应模型|\n|---|---|---|---|---|---|\n${rows.join('\n')}\n\n## 组件路由（${routes.length} 项）\n\n不含空子路由重定向。买卖订单通过 /user?tab=buy 和 /user?tab=sell 进入。\n\n|路由|页面|组件|\n|---|---|---|\n${routes.join('\n')}\n`
 const products={'docs/04-接口与路由裁剪台账.md':md,'docs/openapi.json':JSON.stringify(spec,null,2)+'\n'}
 for(const [name,value] of Object.entries(products)){
   if(process.argv.includes('--export')) fs.writeFileSync(file(name),value)

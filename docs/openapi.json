@@ -3,7 +3,7 @@
   "info": {
     "title": "验享购 · 二手交易平台 API",
     "description": "先登录，再将 data.token 原值填入 Authorization（不加 Bearer）。HTTP 200 仍需检查 code：200 成功，400 参数，401 未登录，403 无权限，404 对象不存在，409 阶段或版本冲突，500 其他业务或系统错误。金额单位为元。支付与物流为模拟。商品凭证由卖家上传、管理员审核，不影响履约和三期结算。",
-    "version": "2.0.0"
+    "version": "2.1.0"
   },
   "servers": [
     {
@@ -108,9 +108,9 @@
                 "$ref": "#/components/schemas/RegisterDTO"
               },
               "example": {
+                "password": "替换为新密码",
                 "studentNo": "demo001",
-                "nickname": "演示用户",
-                "password": "替换为新密码"
+                "nickname": "演示用户"
               }
             }
           },
@@ -173,8 +173,8 @@
                 "$ref": "#/components/schemas/LoginDTO"
               },
               "example": {
-                "studentNo": "20220002",
-                "password": "替换为登录密码"
+                "password": "替换为登录密码",
+                "studentNo": "20220002"
               }
             }
           },
@@ -366,7 +366,7 @@
         "tags": [
           "商品质检凭证"
         ],
-        "summary": "上传外部质检凭证",
+        "summary": "登记、更新或续期已有质检凭证",
         "description": "【需登录】仅商品发布者。JPEG、PNG 或 PDF，最大 8 MiB。时间为本地 ISO 日期时间，允许历史已过期报告；同一商品只允许一条待审核记录。",
         "operationId": "submit",
         "parameters": [
@@ -410,6 +410,10 @@
                     "type": "string",
                     "description": "截止时间，必须晚于质检时间"
                   },
+                  "changeType": {
+                    "type": "string",
+                    "description": "首次可省略，再次提交默认 UPDATE；续期为 RENEWAL"
+                  },
                   "file": {
                     "type": "string",
                     "format": "binary"
@@ -444,7 +448,7 @@
         "tags": [
           "商品质检凭证"
         ],
-        "summary": "卖家撤销凭证",
+        "summary": "卖家撤回待审或撤下公示",
         "description": "【需登录】仅发布者可撤销自己商品待审核或已通过的凭证；保留历史，不覆盖订单快照。",
         "operationId": "revoke",
         "parameters": [
@@ -466,6 +470,24 @@
             "schema": {
               "type": "integer",
               "format": "int64"
+            }
+          },
+          {
+            "name": "reason",
+            "in": "query",
+            "description": "撤回、撤下或作废原因，最多200字",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "expectedState",
+            "in": "query",
+            "description": "撤销前预期状态 PENDING 或 APPROVED，防止并发审核后误撤下",
+            "required": false,
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -503,11 +525,11 @@
                 "$ref": "#/components/schemas/GoodsInfo"
               },
               "example": {
-                "goodsId": 1,
                 "price": 1999,
                 "title": "二手手机 256 GB",
                 "description": "机身有轻微使用痕迹",
-                "categoryId": 1
+                "categoryId": 1,
+                "goodsId": 1
               }
             }
           },
@@ -596,11 +618,11 @@
                 "$ref": "#/components/schemas/GoodsInfo"
               },
               "example": {
-                "price": 2000,
                 "images": "[]",
                 "title": "二手手机 256 GB",
                 "description": "机身有轻微使用痕迹",
-                "categoryId": 1
+                "categoryId": 1,
+                "price": 2000
               }
             }
           },
@@ -640,9 +662,9 @@
                 "$ref": "#/components/schemas/GoodsQueryDTO"
               },
               "example": {
-                "sortType": 0,
                 "pageSize": 10,
-                "pageNum": 1
+                "pageNum": 1,
+                "sortType": 0
               }
             }
           },
@@ -894,6 +916,24 @@
               "type": "integer",
               "format": "int64"
             }
+          },
+          {
+            "name": "reason",
+            "in": "query",
+            "description": "撤回、撤下或作废原因，最多200字",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "expectedState",
+            "in": "query",
+            "description": "撤销前预期状态 PENDING 或 APPROVED，防止并发审核后误撤下",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -942,8 +982,9 @@
                 "$ref": "#/components/schemas/Review"
               },
               "example": {
-                "decision": "APPROVED",
-                "remark": "已核对凭证归属"
+                "remark": "已核对凭证归属",
+                "basis": "原件编号与商品标识一致",
+                "decision": "APPROVED"
               }
             }
           },
@@ -1032,9 +1073,9 @@
                 "$ref": "#/components/schemas/GoodsQueryDTO"
               },
               "example": {
-                "sortType": 0,
                 "pageSize": 10,
-                "pageNum": 1
+                "pageNum": 1,
+                "sortType": 0
               }
             }
           },
@@ -1074,10 +1115,10 @@
                 "$ref": "#/components/schemas/GoodsCategory"
               },
               "example": {
-                "categoryId": 7,
                 "status": 1,
                 "name": "摄影设备",
-                "sort": 7
+                "sort": 7,
+                "categoryId": 7
               }
             }
           },
@@ -1300,6 +1341,45 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ResultListGoodsOrder"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SaToken": []
+          }
+        ]
+      }
+    },
+    "/api/inspections/{reportId}/trace": {
+      "get": {
+        "tags": [
+          "商品质检凭证"
+        ],
+        "summary": "查询商品凭证变更时间线",
+        "description": "【需登录】由任一版本定位所属商品，按事件顺序返回所有版本的操作记录。仅本人卖家及管理员，卖家不获取操作人身份。升级前的历史不补造事件。",
+        "operationId": "trace",
+        "parameters": [
+          {
+            "name": "reportId",
+            "in": "path",
+            "description": "凭证记录主键",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "统一响应：以 code=200 为成功标志，失败请读取 code 和 msg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultListEvent"
                 }
               }
             }
@@ -1743,10 +1823,29 @@
           {
             "name": "status",
             "in": "query",
-            "description": "PENDING / VALID / EXPIRED / REJECTED / REVOKED；省略为全部",
+            "description": "PENDING / VALID / EXPIRED / REJECTED / REVOKED / PUBLISHED / ARCHIVED；省略为全部",
             "required": false,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "description": "搜索关键字",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "goodsId",
+            "in": "query",
+            "description": "商品主键",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
             }
           },
           {
@@ -2505,6 +2604,10 @@
           "remark": {
             "type": "string",
             "description": "驳回时必填，最多 500 字"
+          },
+          "basis": {
+            "type": "string",
+            "description": "审核依据，仅管理员可见，最多 300 字"
           }
         }
       },
@@ -2812,6 +2915,66 @@
             "description": "返回数据；无返回值或失败时为 null",
             "items": {
               "$ref": "#/components/schemas/GoodsOrder"
+            }
+          }
+        }
+      },
+      "Event": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reportId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "versionNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "eventType": {
+            "type": "string"
+          },
+          "actorRole": {
+            "type": "string"
+          },
+          "actorId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "actorName": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "返回数据；无返回值或失败时为 null"
+      },
+      "ResultListEvent": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务码，200 成功；请勿仅检查 HTTP 状态",
+            "format": "int32",
+            "example": 200
+          },
+          "msg": {
+            "type": "string",
+            "description": "操作反馈或错误原因"
+          },
+          "data": {
+            "type": "array",
+            "description": "返回数据；无返回值或失败时为 null",
+            "items": {
+              "$ref": "#/components/schemas/Event"
             }
           }
         }
@@ -3206,6 +3369,11 @@
             "type": "boolean",
             "description": "已审核且到期"
           },
+          "versionNo": {
+            "type": "integer",
+            "description": "本商品凭证版本，旧订单可能缺省",
+            "format": "int32"
+          },
           "reportId": {
             "type": "integer",
             "format": "int64"
@@ -3236,6 +3404,11 @@
       "InspectionRecord": {
         "type": "object",
         "properties": {
+          "versionNo": {
+            "type": "integer",
+            "description": "本商品凭证版本，旧订单可能缺省",
+            "format": "int32"
+          },
           "reportId": {
             "type": "integer",
             "format": "int64"
@@ -3282,7 +3455,7 @@
           },
           "remark": {
             "type": "string",
-            "description": "审核意见或作废说明"
+            "description": "对提交人的审核意见"
           },
           "fileUrl": {
             "type": "string",
@@ -3293,6 +3466,50 @@
           },
           "isExpired": {
             "type": "boolean"
+          },
+          "published": {
+            "type": "boolean",
+            "description": "是否当前公示"
+          },
+          "previousReportId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "registeredTitle": {
+            "type": "string",
+            "description": "登记时商品标题，旧数据为空"
+          },
+          "channel": {
+            "type": "string",
+            "description": "SELLER_UPLOAD / LEGACY"
+          },
+          "changeType": {
+            "type": "string",
+            "description": "INITIAL / UPDATE / RENEWAL / LEGACY"
+          },
+          "reviewBasis": {
+            "type": "string",
+            "description": "内部依据，仅管理员"
+          },
+          "goodsDescription": {
+            "type": "string",
+            "description": "当前商品说明，仅管理员"
+          },
+          "reviewerId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "revokedBy": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "revokedAt": {
+            "type": "string",
+            "description": "撤销时间"
+          },
+          "revokeReason": {
+            "type": "string",
+            "description": "撤回、撤下或作废原因"
           }
         },
         "description": "凭证管理视图，仅卖家或管理员可查原件及审核意见"

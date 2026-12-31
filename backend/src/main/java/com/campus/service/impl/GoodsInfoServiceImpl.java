@@ -117,7 +117,7 @@ public class GoodsInfoServiceImpl implements GoodsInfoService {
     @Override
     @org.springframework.transaction.annotation.Transactional
     public void updateGoods(GoodsInfo goodsInfo, Long userId) {
-        GoodsInfo goods = goodsInfoMapper.selectById(goodsInfo.getGoodsId());
+        GoodsInfo goods = goodsInfoMapper.lockForInspection(goodsInfo.getGoodsId());
         if (goods == null || !goods.getUserId().equals(userId)) {
             throw new GlobalException("商品不存在或无权操作");
         }

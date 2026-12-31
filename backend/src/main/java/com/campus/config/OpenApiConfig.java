@@ -24,7 +24,7 @@ public class OpenApiConfig {
 
     @Bean
     OpenAPI tradeApi() {
-        return new OpenAPI().info(new Info().title("验享购 · 二手交易平台 API").version("2.0.0")
+        return new OpenAPI().info(new Info().title("验享购 · 二手交易平台 API").version("2.1.0")
                 .description("先登录，再将 data.token 原值填入 Authorization（不加 Bearer）。HTTP 200 仍需检查 code：200 成功，400 参数，401 未登录，403 无权限，404 对象不存在，409 阶段或版本冲突，500 其他业务或系统错误。金额单位为元。支付与物流为模拟。商品凭证由卖家上传、管理员审核，不影响履约和三期结算。"))
                 .components(new Components().addSecuritySchemes(TOKEN,new SecurityScheme()
                         .type(SecurityScheme.Type.APIKEY).in(SecurityScheme.In.HEADER).name("Authorization")
@@ -47,6 +47,7 @@ public class OpenApiConfig {
                     .addProperty("status",new StringSchema()._enum(List.of("NONE","PENDING","VALID","EXPIRED","REJECTED","REVOKED")))
                     .addProperty("hasInspection",new BooleanSchema().description("存在可公开查看的已审核记录，含过期"))
                     .addProperty("isExpired",new BooleanSchema().description("已审核且到期"))
+                    .addProperty("versionNo",new IntegerSchema().description("本商品凭证版本，旧订单可能缺省"))
                     .addProperty("reportId",new IntegerSchema().format("int64"))
                     .addProperty("institution",text("出具机构")).addProperty("reportNo",text("外部编号"))
                     .addProperty("inspectedAt",text("质检时间")).addProperty("expiresAt",text("有效期截止"))
@@ -56,14 +57,25 @@ public class OpenApiConfig {
                 if(schemas.containsKey(type)) schemas.get(type).addProperty("inspection",new Schema<>().$ref("#/components/schemas/InspectionSummary"));
             }
             var report = new ObjectSchema().description("凭证管理视图，仅卖家或管理员可查原件及审核意见")
+                    .addProperty("versionNo",new IntegerSchema().description("本商品凭证版本，旧订单可能缺省"))
                     .addProperty("reportId",new IntegerSchema().format("int64")).addProperty("goodsId",new IntegerSchema().format("int64"))
                     .addProperty("goodsTitle",text("商品标题")).addProperty("sellerId",new IntegerSchema().format("int64"))
                     .addProperty("institution",text("出具机构")).addProperty("reportNo",text("外部编号"))
                     .addProperty("inspectedAt",text("质检日期")).addProperty("expiresAt",text("有效截止时间"))
                     .addProperty("createdAt",text("提交日期")).addProperty("reviewedAt",text("审核日期"))
                     .addProperty("status",text("PENDING / VALID / EXPIRED / REJECTED / REVOKED"))
-                    .addProperty("remark",text("审核意见或作废说明")).addProperty("fileUrl",text("文件阅读链接"))
+                    .addProperty("remark",text("对提交人的审核意见")).addProperty("fileUrl",text("文件阅读链接"))
                     .addProperty("hasInspection",new BooleanSchema()).addProperty("isExpired",new BooleanSchema());
+            report.addProperty("published",new BooleanSchema().description("是否当前公示"))
+                    .addProperty("previousReportId",new IntegerSchema().format("int64"))
+                    .addProperty("registeredTitle",text("登记时商品标题，旧数据为空"))
+                    .addProperty("channel",text("SELLER_UPLOAD / LEGACY"))
+                    .addProperty("changeType",text("INITIAL / UPDATE / RENEWAL / LEGACY"))
+                    .addProperty("reviewBasis",text("内部依据，仅管理员"))
+                    .addProperty("goodsDescription",text("当前商品说明，仅管理员"))
+                    .addProperty("reviewerId",new IntegerSchema().format("int64"))
+                    .addProperty("revokedBy",new IntegerSchema().format("int64"))
+                    .addProperty("revokedAt",text("撤销时间")).addProperty("revokeReason",text("撤回、撤下或作废原因"));
             c.addSchemas("InspectionRecord", report);
             var records = new ArraySchema().items(new Schema<>().$ref("#/components/schemas/InspectionRecord"));
             if(schemas.containsKey("ResultListMapStringObject")) schemas.get("ResultListMapStringObject").addProperty("data",records);
@@ -95,6 +107,8 @@ public class OpenApiConfig {
         op.setDescription("【" + role + "】" + op.getDescription());
         if (op.getParameters()!=null) op.getParameters().forEach(p -> p.setDescription(switch (p.getName()) {
             case "id" -> path.contains("/order/") ? "订单数字主键 orderId，不是业务订单号" : "商品数字主键";
+            case "expectedState" -> "撤销前预期状态 PENDING 或 APPROVED，防止并发审核后误撤下";
+            case "reason" -> "撤回、撤下或作废原因，最多200字";
             case "reportId" -> "凭证记录主键";
             case "goodsId" -> "商品主键";
             case "categoryId" -> "分类主键";
@@ -103,7 +117,7 @@ public class OpenApiConfig {
             case "pageSize" -> "每页数量，默认 10，上限 100";
             case "days" -> "近几天，默认 7，最多 30";
             case "keyword" -> "搜索关键字";
-            case "status" -> path.contains("/inspections") ? "PENDING / VALID / EXPIRED / REJECTED / REVOKED；省略为全部"
+            case "status" -> path.contains("/inspections") ? "PENDING / VALID / EXPIRED / REJECTED / REVOKED / PUBLISHED / ARCHIVED；省略为全部"
                     : path.contains("/order/") ? "2 完成，3 取消或退款，5 交易中；省略为全部"
                     : path.contains("/goods/") ? "0 在售，2 下架" : "0 停用，1 启用";
             default -> p.getName();
@@ -128,6 +142,7 @@ public class OpenApiConfig {
                     .addProperty("reportNo",text("报告编号，最长64字符"))
                     .addProperty("inspectedAt",text("质检本地时间，例如 2026-12-01T10:00:00"))
                     .addProperty("expiresAt",text("截止时间，必须晚于质检时间"))
+                    .addProperty("changeType",text("首次可省略，再次提交默认 UPDATE；续期为 RENEWAL"))
                     .addProperty("file",new StringSchema().format("binary"));
             form.setRequired(List.of("institution","reportNo","inspectedAt","expiresAt","file"));
             op.getRequestBody().setContent(new Content().addMediaType("multipart/form-data",new MediaType().schema(form)));
@@ -149,7 +164,7 @@ public class OpenApiConfig {
             case "/api/admin/category/update" -> Map.of("categoryId",7,"name","摄影设备","sort",7,"status",1);
             case "/api/order/create" -> Map.of("goodsId",3,"tradeType",0);
             case "/api/order/{id}/trade" -> Map.of("action","PAY");
-            case "/api/admin/inspections/{reportId}/review" -> Map.of("decision","APPROVED","remark","已核对凭证归属");
+            case "/api/admin/inspections/{reportId}/review" -> Map.of("decision","APPROVED","remark","已核对凭证归属","basis","原件编号与商品标识一致");
             default -> null;
         };
         if (example!=null) body.setExample(example);

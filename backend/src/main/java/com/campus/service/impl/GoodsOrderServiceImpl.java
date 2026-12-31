@@ -58,11 +58,12 @@ public class GoodsOrderServiceImpl implements GoodsOrderService {
         }
 
         // 仅保存公开摘要，不按是否有报告、审核状态或过期时间决定能否交易。
-        Map<String,Object> summary = inspections.publicSummary(goods.getGoodsId());
+        Map<String,Object> summary = new java.util.LinkedHashMap<>(inspections.publicSummary(goods.getGoodsId()));
+        // 快照固定版本与当时的公开事实，不保存能直接访问当前原件的地址。
+        summary.remove("fileUrl");
         String inspection;
         try {
-            inspection = json.writeValueAsString(summary == null
-                    ? Map.of("status","NONE", "hasInspection",false, "isExpired",false) : summary);
+            inspection = json.writeValueAsString(summary);
         } catch (JsonProcessingException ex) {
             throw new IllegalStateException("商品快照序列化失败",ex);
         }

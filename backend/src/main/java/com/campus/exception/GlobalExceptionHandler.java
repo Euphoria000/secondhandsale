@@ -66,6 +66,11 @@ public class GlobalExceptionHandler {
         return Result.error(400, "参数类型错误: " + e.getName());
     }
 
+    @ExceptionHandler(org.springframework.web.multipart.support.MissingServletRequestPartException.class)
+    public Result<?> handleMissingFile() {
+        return Result.error(400, "请上传所需文件");
+    }
+
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public Result<?> handleMaxUploadSize(MaxUploadSizeExceededException e) {
         return Result.error(400, "上传文件大小超过限制（最大10MB）");

@@ -56,7 +56,7 @@ public class InspectionFileStore {
         }
     }
 
-    static Document validate(MultipartFile file) {
+    public static Document validate(MultipartFile file) {
         if (file == null || file.isEmpty() || file.getSize() > MAX_BYTES) {
             throw new GlobalException(400, "请提供不超过 8 MiB 的非空凭证");
         }

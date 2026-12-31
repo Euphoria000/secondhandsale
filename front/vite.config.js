@@ -17,10 +17,12 @@ const customLogger = {
 
 export default defineConfig({
   customLogger,
+  cacheDir: process.env.VITE_API_BASE_URL?.endsWith(':8082') ? 'node_modules/.vite-qa' : 'node_modules/.vite',
   // Avoid re-optimizing dependencies while navigating between user and admin routes.
   optimizeDeps: {
     include: [
-      'element-plus/es',
+      'element-plus/es', 'element-plus/es/components/radio-button/style/css',
+      'echarts/core', 'echarts/charts', 'echarts/components', 'echarts/renderers',
       ...('base aside badge breadcrumb breadcrumb-item button card col config-provider container descriptions descriptions-item dialog dropdown dropdown-item dropdown-menu empty form form-item header icon input input-number loading main menu menu-item message message-box option pagination popover radio radio-group row scrollbar select table table-column tag upload')
         .split(' ').map(name => `element-plus/es/components/${name}/style/css`),
     ],

@@ -91,6 +91,8 @@ class GoodsOrderServiceImplTest {
         when(orders.now()).thenReturn(now);
         Map<String,Object> summary=new HashMap<>();
         summary.put("status",status);
+        summary.put("versionNo",3);
+        summary.put("fileUrl","/api/inspections/18/file");
         when(inspections.publicSummary(7L)).thenReturn(summary);
         when(orders.insert(any())).thenAnswer(call -> {
             call.getArgument(0, GoodsOrder.class).setOrderId(10L);
@@ -114,6 +116,8 @@ class GoodsOrderServiceImplTest {
         trace.verify(orders).insertSnapshot(eq(10L),same(item),snapshot.capture());
         trace.verify(journal).created(result);
         verifyNoMoreInteractions(journal);
+        assertFalse(json.readTree(snapshot.getValue()).has("fileUrl"));
+        assertEquals(3,json.readTree(snapshot.getValue()).path("versionNo").asInt());
         summary.put("status","LATER_REVISION");
         assertEquals(status,json.readTree(snapshot.getValue()).path("status").asText());
     }

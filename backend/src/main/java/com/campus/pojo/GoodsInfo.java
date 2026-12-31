@@ -50,7 +50,7 @@ public class GoodsInfo {
     private String categoryName;
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
-    @Schema(description = "最新凭证公开摘要。仅 VALID、EXPIRED 提供回执信息，其他状态不公开编号及文件。",
+    @Schema(description = "当前公示凭证摘要（非最新待审版本）。仅 VALID、EXPIRED 提供回执信息，其他状态不公开编号及文件。",
             accessMode = Schema.AccessMode.READ_ONLY, example = """
             {"status":"VALID","hasInspection":true,"isExpired":false,"reportId":7,"institution":"示例机构",
              "reportNo":"DEMO-07","inspectedAt":"2026-10-01T10:00:00","expiresAt":"2027-01-01T10:00:00",
